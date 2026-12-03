@@ -29,16 +29,18 @@ def save_json(path, value):
     path.write_text(json.dumps(value, indent=2, allow_nan=False) + '\n')
 
 
-def verify_inputs():
+def verify_inputs(splits=('train', 'val', 'test')):
     for line in (HERE / 'prepared.sha256').read_text().splitlines():
         digest, name = line.split('  ', 1)
+        if Path(name).parts[0] not in splits:
+            continue
         if hashlib.sha256((DATA / name).read_bytes()).hexdigest() != digest:
             raise ValueError(f'Prepared input differs from the fixed experiment: {name}')
 
 
-def run(split, steps, options, log, cpu):
+def run(split, steps, options, log, cpu, *, scene=None):
     command = [
-        str(BINARY), str(DATA / split), '--num-iters', str(steps), '--num-downscales', '0',
+        str(BINARY), str(scene if scene is not None else DATA / split), '--num-iters', str(steps), '--num-downscales', '0',
         '--sh-degree', '1', '--densify-from', '201', '--densify-until', '201',
         '--no-edge-guidance', '--no-masks',
     ]
@@ -60,10 +62,10 @@ def run(split, steps, options, log, cpu):
     return elapsed
 
 
-def train(steps, weight, directory, cpu):
+def train(steps, weight, directory, cpu, *, scene=None):
     model = directory / 'model.ply'
     log = directory / 'train.log'
-    elapsed = run('train', steps, ['--ssim-weight', weight, '-o', model], log, cpu)
+    elapsed = run('train', steps, ['--ssim-weight', weight, '-o', model], log, cpu, scene=scene)
     rows = re.findall(r'^Step (\d+): (\S+)', log.read_text(), re.MULTILINE)
     if [int(step) for step, _ in rows] != list(range(1, steps + 1)):
         raise RuntimeError(f'Missing training steps in {log}')

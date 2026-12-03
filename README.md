@@ -4,12 +4,12 @@ macOS 本地视频抽帧、几何重建和 Gaussian Splatting 实验工具。
 
 ## 当前实现状态
 
-基础提交已推送到 GitHub；后续工作在本地继续。项目虚拟环境、VGGT kitchen 样例帧、模型部分下载和官方上游 checkout 均保留在本机，并由 `.gitignore` 排除，不应提交或推送。样例来源为 Meta VGGT 官方仓库 `examples/kitchen/images/`，上游版本 `a288dd0f14786c93483e45524328726ab7b1b4ce`。
+基础提交已推送到 GitHub；后续工作在本地继续。项目虚拟环境、VGGT kitchen 样例帧、模型权重和官方上游 checkout 均保留在本机，并由 `.gitignore` 排除，不应提交或推送。样例来源为 Meta VGGT 官方仓库 `examples/kitchen/images/`，上游版本 `a288dd0f14786c93483e45524328726ab7b1b4ce`。
 
-- Python 3.11.9 arm64；项目 venv：PyTorch 2.15.0、torchvision 0.29.2、NumPy 1.26.4、OpenCV 4.11.0；MPS built/available。尚不代表 VGGT 模型已在 MPS 成功推理。
-- 官方 VGGT 1B 权重约 4.8 GiB；本地 `weights/vggt-1b-model.pt` 仅为未完成下载的部分文件，不可加载。不要复制、改名或当作有效检查点使用。需要基于 Hugging Face 官方仓库的完整性/校验元信息检查后，才可运行真实推理。
+- Python 3.11.9 arm64；项目 venv：PyTorch 2.15.0、torchvision 0.29.2、NumPy 1.26.4、OpenCV 4.11.0；MPS 已实际用于 VGGT 推理和 OpenSplat 训练。
+- 官方 VGGT-1B 权重已通过字节数和 SHA-256 校验。在 M1 Pro 上对固定的十张 Banana 训练图进行联合推理，得到相机和带颜色、置信度的深度反投影点。
 - OpenSplat 已在 M1 Pro 上以 MPS 完成 Banana 场景的两组 200 步训练和两张留出图的评测，CPU 首步更新已验证。选中模型的测试平均 PSNR 为 19.6658 dB，SSIM 为 0.266431。[复现命令、崩溃定位和逐图结果](experiments/banana/README.md)
-- The user-defined A/B protocol samples outside the trainer from one VGGT point pool: uniformly random N points for A; confidence-weighted N for B. Keep camera/image/intrinsic/extrinsic metadata and all retained point IDs/observations consistent. No confidence map, sampled subsets, or A/B runs exist yet.
+- 在同一 VGGT 点池上对比均匀与置信度加权采样，各取 598 个点。三个配对种子的两张留出图上，加权采样平均高 0.1605 dB PSNR、0.002550 SSIM。[初始化对比、逐视角结果及复现命令](experiments/banana/initialization.md)
 
 ## Starting the local workbench
 
@@ -27,4 +27,4 @@ Open `http://127.0.0.1:8766`. The app uses only the loopback interface. Select *
 
 ## 未完成
 
-本地网页工作台、MOV/MP4 解码和方向处理、点云/相机轨迹查看、真实 SfM 场景导入与 OpenSplat 输入点集验证、VGGT 真实推理及其 A/B 留出评测、完整浏览器验收仍待完成。不得把文件存在、MPS 可用或合成输入称为模型推理成功。
+本地网页工作台、MOV/MP4 解码和方向处理、点云/相机轨迹查看、真实 SfM 场景导入与 OpenSplat 输入点集验证、完整浏览器验收仍待完成。不得把文件存在、MPS 可用或合成输入称为模型推理成功。
