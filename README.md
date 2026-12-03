@@ -1,33 +1,30 @@
-# OrbitSplat
+# OrbitSplat — 本地几何重建实验工作台
 
-Mac 本地视频到三维重建与新视角渲染实验工作台。
+macOS 本地视频抽帧、几何重建和 Gaussian Splatting 实验工具。
 
-> 当前状态：项目基础环境已创建，MPS 检测可用。**尚未验证 VGGT 推理、点云/相机导出或 Gaussian 训练。**官方 VGGT 权重约 4.8 GiB；本机到 Hugging Face 下载速度约 5 MiB/s，首轮下载超时，未伪称推理成功。
+## 当前实现状态
 
-## 当前环境
+基础提交已推送到 GitHub；后续工作在本地继续。项目虚拟环境、VGGT kitchen 样例帧、模型部分下载和官方上游 checkout 均保留在本机，并由 `.gitignore` 排除，不应提交或推送。样例来源为 Meta VGGT 官方仓库 `examples/kitchen/images/`，上游版本 `a288dd0f14786c93483e45524328726ab7b1b4ce`。
 
-- MacBook Pro 18,3，Apple M1 Pro，16 GB 统一内存；磁盘可用约 76 GiB（2026-12-03 检查）。
-- Python 3.11.9，arm64。系统 PyTorch 2.11.0 支持 MPS；项目 `.venv` 中已安装 PyTorch 2.15.0 / torchvision 0.29.2，MPS built/available。以实际推理成功为准。
-- 上游版本：VGGT `a288dd0f14786c93483e45524328726ab7b1b4ce`；OpenSplat `2b90bb46088b9a7e3ca298e5ea64193f9b48c1a4`；gsplat `512d366b67073d77ca099ede742683c165dfc23b`。
+- Python 3.11.9 arm64；项目 venv：PyTorch 2.15.0、torchvision 0.29.2、NumPy 1.26.4、OpenCV 4.11.0；MPS built/available。尚不代表 VGGT 模型已在 MPS 成功推理。
+- 官方 VGGT 1B 权重约 4.8 GiB；本地 `weights/vggt-1b-model.pt` 仅为未完成下载的部分文件，不可加载。不要复制、改名或当作有效检查点使用。需要基于 Hugging Face 官方仓库的完整性/校验元信息检查后，才可运行真实推理。
+- Official OpenSplat source checkout: `.upstream/opensplat`, revision `2b90bb46088b9a7e3ca298e5ea64193f9b48c1a4`. Build has not run: this machine does not have the `cmake` executable on `PATH` (both initial configure attempts exited 127). Xcode additionally reports the Metal Toolchain component is missing. No OpenSplat trainer or Gaussian artifact has been produced; a public COLMAP reconstruction, trainer input verification, and ordinary-SfM short training remain unverified.
+- The user-defined A/B protocol samples outside the trainer from one VGGT point pool: uniformly random N points for A; confidence-weighted N for B. Keep camera/image/intrinsic/extrinsic metadata and all retained point IDs/observations consistent. No confidence map, sampled subsets, or A/B runs exist yet.
 
-## 公开样例
+## Starting the local workbench
 
-样例取自 VGGT 官方仓库 `examples/kitchen/images/`，源代码/图片随上游仓库提供；地址：`https://github.com/facebookresearch/vggt/tree/main/examples/kitchen/images`。当前目录中仅保留少量下载帧供后续本地验证，完整样例未必已成功下载。
+With dependencies in the existing `.venv`, launch from this project directory:
 
-VGGT 仓库在 2025-07-29 更新代码许可，当前代码可商业使用（排除军事用途）；原始 `facebook/VGGT-1B` 检查点的许可与新发布的商业检查点不同。商业使用应使用需申请的 `VGGT-1B-Commercial` 并自行核对许可。本项目不得将权重提交到 Git。
+```bash
+.venv/bin/python server.py
+```
 
-## 高斯训练现状
+Open `http://127.0.0.1:8766`. The app uses only the loopback interface. Select **Kitchen · 官方样例** to inspect included source images, or **导入视频** for a local MOV/MP4 (max 512 MiB). FFmpeg auto-rotation is enabled; frames are sampled at at most one per second, capped at 120, and actual PTS values from FFmpeg `showinfo` are displayed when available. Uploaded videos, frames, probe metadata and decode logs stay under ignored `data/videos/` and `data/derived/`. UI/HTTP smoke checks are verified; a real iPhone MOV has not yet been supplied or checked.
 
-OpenSplat 官方 README 声明 macOS 默认采用 Metal/MPS，可 CPU 运行但慢；输入需含相机位姿和稀疏点，并明确不支持随机初始化。因此能否直接满足本项目指定的 A/B 初始点对照实验尚未验证。OpenSplat 仓库代码为 AGPLv3。gsplat 官方实现以 CUDA 加速为目标，Windows RTX 入口尚未在该硬件验证。
+## 远端状态
 
-## 当前阻塞
+用户确认仓库可见性保持当前 Public，并授权提交和推送。基础提交 `503c5eb20cdca5f89e5a6dce4c671c32d19ac459` 已存在于远端 `main`；本地新增实现和数据需另行提交，权重、视频、缓存、虚拟环境及上游副本仍应忽略。
 
-真实 VGGT 推理暂未开始：官方权重下载约 4.8 GiB，当前网络吞吐约 5 MiB/s，首轮 180 秒下载任务未能完成；尚未确认可恢复下载能否成功。VGGT 官方 quick start 与模型实现中有 CUDA 专用自动混合精度写法，示例也会查询 CUDA capability；MPS 推理需进行最小适配并经真实模型运行验证，不能仅靠 MPS 探测通过。
+## 未完成
 
-## 安全与本地文件
-
-`.gitignore` 排除本地虚拟环境、上游源码副本、检查点、视频、缓存、PLY/训练产物和输出。自采 MOV 建议放到 `data/videos/`，此目录不会提交到 Git。项目的 GitHub 认证已可用，但远端查询当前显示 `LuckyLivio/OrbitSplat` 为 **Public**，而非用户说明的私有空仓库；未推送任何内容。
-
-## 尚未实现
-
-中文网页工作台、视频上传/竖拍方向处理、真实重建任务、点云和轨迹查看、高斯场景展示、A/B 评测、Windows gsplat 入口，以及端到端浏览器验收均尚未实现。此 README 只记录当前已观察到的事实；后续达到真实可运行里程碑后再扩充启动和演示步骤。
+本地网页工作台、MOV/MP4 解码和方向处理、点云/相机轨迹查看、真实 SfM 场景导入与 OpenSplat 输入点集验证、Gaussian 产物、VGGT 真实推理、留出视角评测及浏览器验收均未完成。不得把文件存在、MPS 可用或合成输入称为模型推理成功。

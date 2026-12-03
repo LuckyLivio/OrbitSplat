@@ -1,0 +1,6 @@
+# macOS / Xcode simulator / other local projects
+*.MOV
+*.mov
+*.mp4
+*.MP4
+.DS_Store
