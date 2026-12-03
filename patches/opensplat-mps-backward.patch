@@ -1,0 +1,26 @@
+diff --git a/rasterizer/gsplat-metal/gsplat_metal.mm b/rasterizer/gsplat-metal/gsplat_metal.mm
+index e3d2da1..3d4b966 100644
+--- a/rasterizer/gsplat-metal/gsplat_metal.mm
++++ b/rasterizer/gsplat-metal/gsplat_metal.mm
+@@ -789,10 +789,6 @@ void dispatchKernel(MetalContext* ctx, id<MTLComputePipelineState> cpso, MTLSize
+         xys.options().dtype(torch::kFloat32)
+     );
+
+-    // Get a reference to the command buffer for the MPS stream
+-    id<MTLCommandBuffer> command_buffer = torch::mps::get_command_buffer();
+-    TORCH_CHECK(command_buffer, "Failed to retrieve command buffer reference");
+-
+     uint32_t img_size[2] = {img_width, img_height};
+     uint32_t tile_bounds_arr[4] = {
+         (img_width + BLOCK_X - 1) / BLOCK_X,
+@@ -885,10 +881,6 @@ void dispatchKernel(MetalContext* ctx, id<MTLComputePipelineState> cpso, MTLSize
+     const int has_xy_abs = v_xy_abs.numel() > 0 ? 1 : 0;
+     torch::Tensor xyAbsBuf = has_xy_abs ? v_xy_abs : dummy;
+
+-    // Get a reference to the command buffer for the MPS stream
+-    id<MTLCommandBuffer> command_buffer = torch::mps::get_command_buffer();
+-    TORCH_CHECK(command_buffer, "Failed to retrieve command buffer reference");
+-
+     uint32_t img_size[2] = {img_width, img_height};
+     uint32_t tile_bounds_arr[4] = {
+         (img_width + BLOCK_X - 1) / BLOCK_X,

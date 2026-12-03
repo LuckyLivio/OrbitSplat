@@ -1,0 +1,49 @@
+diff --git a/opensplat.cpp b/opensplat.cpp
+index 0d2676d..65f31c7 100644
+--- a/opensplat.cpp
++++ b/opensplat.cpp
+@@ -27,6 +27,7 @@ int main(int argc, char *argv[]){
+         ("output-cameras", "Path where to save a cameras JSON file", cxxopts::value<std::string>()->default_value(""))
+         ("s,save-every", "Save output scene every these many steps (set to -1 to disable)", cxxopts::value<int>()->default_value("-1"))
+         ("resume", "Resume training from this PLY file", cxxopts::value<std::string>()->default_value(""))
++        ("eval-only", "Render all input cameras without optimization; requires resume and keep-crs", cxxopts::value<std::string>()->default_value(""))
+         ("val", "Withhold a camera shot for validating the scene loss")
+         ("val-image", "Filename of the image to withhold for validating scene loss", cxxopts::value<std::string>()->default_value("random"))
+         ("val-render", "Path of the directory where to render validation images", cxxopts::value<std::string>()->default_value(""))
+@@ -207,6 +208,27 @@ int main(int argc, char *argv[]){
+             step = model.loadPly(resume) + 1;
+         }
+
++        const std::string evalDirectory = result["eval-only"].as<std::string>();
++        if (!evalDirectory.empty()) {
++            if (resume.empty() || !keepCrs) throw std::runtime_error("Evaluation requires --resume and forbids --center");
++            torch::NoGradGuard noGrad;
++            fs::create_directories(evalDirectory);
++            // Model::loadPly maps world-coordinate means/scales into this input's normalization.
++            for (Camera &evalCam : inputData.cameras) {
++                torch::Tensor prediction = model.forward(evalCam, numIters);
++                FrameLease reference = images.acquire(evalCam, model.getDownscaleFactor(numIters));
++                cv::Mat render = tensorToImage(prediction.detach().cpu());
++                cv::Mat truth = tensorToImage(toUnitFloat(reference->image).detach().cpu());
++                cv::cvtColor(render, render, cv::COLOR_RGB2BGR);
++                cv::cvtColor(truth, truth, cv::COLOR_RGB2BGR);
++                const std::string stem = fs::path(evalCam.filePath).stem().string();
++                if (!cv::imwrite((fs::path(evalDirectory) / (stem + "_render.png")).string(), render) ||
++                    !cv::imwrite((fs::path(evalDirectory) / (stem + "_gt.png")).string(), truth))
++                    throw std::runtime_error("Could not save evaluation images");
++            }
++            return 0;
++        }
++
+         for (; step <= numIters; step++){
+             auto stepStart = std::chrono::steady_clock::now();
+             Camera& cam = cams[ camsIter.next() ];
+@@ -225,7 +247,7 @@ int main(int argc, char *argv[]){
+             mainLoss.backward();
+             frame.reset();
+
+-            if (step % displayStep == 0) {
++            if (true) { // Persist every training loss in captured stdout.
+                 const float percentage = static_cast<float>(step) / numIters;
+                 std::cout << "Step " << step << ": " << mainLoss.item<float>() << " [" << floor(percentage * 100) << "%]" <<  std::endl;
+             }

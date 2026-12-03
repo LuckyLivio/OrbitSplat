@@ -1,0 +1,8 @@
+--- a/model.cpp
++++ b/model.cpp
+@@ -165,4 +165,4 @@
+-    xys.retain_grad();
++    if (xys.requires_grad()) xys.retain_grad();
+
+     if (radii.sum().item<float>() == 0.0f){
+         lastAlpha = torch::zeros({height, width}, torch::TensorOptions().dtype(torch::kFloat32).device(device));
