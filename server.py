@@ -1,13 +1,42 @@
 from http.server import ThreadingHTTPServer, BaseHTTPRequestHandler
 from pathlib import Path
-import json, mimetypes, subprocess, uuid, urllib.parse, os, re, tempfile
+import json, mimetypes, subprocess, uuid, urllib.parse, os, re, tempfile, csv
 ROOT=Path(__file__).resolve().parent
+LOCAL=ROOT.parents[2]
+EXP=LOCAL/'outputs/banana-init-ab'
+DATA=LOCAL/'data/derived/banana-opensplat'
+def safe_file(path):
+    p=Path(path).resolve()
+    return p if p.is_file() and (p.is_relative_to(ROOT) or p.is_relative_to(LOCAL)) else None
 class Handler(BaseHTTPRequestHandler):
     def reply(self, value, status=200):
-        body=json.dumps(value,ensure_ascii=False).encode(); self.send_response(status); self.send_header('Content-Type','application/json'); self.end_headers(); self.wfile.write(body)
+        body=json.dumps(value,ensure_ascii=False).encode(); self.send_response(status); self.send_header('Content-Type','application/json'); self.send_header('Cache-Control','no-store'); self.end_headers(); self.wfile.write(body)
     def do_GET(self):
         path=urllib.parse.unquote(urllib.parse.urlsplit(self.path).path)
         if path=='/api/kitchen': return self.reply([{'url':'/'+str(p.relative_to(ROOT)), 'name':p.name,'timestamp':None} for p in sorted((ROOT/'data/sample/kitchen').glob('*.png')) if p.stat().st_size])
+        if path=='/api/banana':
+            try:
+                scores=list(csv.DictReader((ROOT/'experiments/banana/results/vggt-init-scores.csv').open()))
+                assets={}
+                for frame in ('frame_00008','frame_00015'):
+                    assets[frame]={'truth':DATA/'test/images'/f'{frame}.png'}
+                    for arm in ('A','B'):
+                        base=EXP/'runs/seed-42'/arm/'test'/frame
+                        assets[frame][arm]=base.with_name(base.name+'_render.png')
+                valid=all(safe_file(p) for items in assets.values() for p in items.values())
+                models={arm:EXP/'runs/seed-42'/arm/'model.ply' for arm in ('A','B')}
+                if not valid or not all(safe_file(p) for p in models.values()): return self.reply({'available':False,'reason':f'实验资产不完整：请检查 {EXP} 和 {DATA}/test/images'},503)
+                transforms=json.loads((DATA/'train/transforms.json').read_text())
+                cameras=[f for f in transforms['frames'] if f['file_path'].endswith('frame_00001.png')]
+                metrics={frame:{} for frame in assets}
+                for row in scores:
+                    if row['seed']=='42' and row['split']=='test': metrics[Path(row['view']).stem][row['arm']]={'psnr':float(row['psnr']),'ssim':float(row['ssim'])}
+                return self.reply({'available':True,'seed':42,'frames':{k:{name:'/api/file/'+p.relative_to(LOCAL).as_posix() for name,p in v.items()} for k,v in assets.items()},'models':{k:'/api/file/'+p.relative_to(LOCAL).as_posix() for k,p in models.items()},'metrics':metrics,'camera':cameras[0] if cameras else None})
+            except Exception as e: return self.reply({'available':False,'reason':f'读取 Banana 资产失败：{e}'},503)
+        if path.startswith('/api/file/'):
+            rel=urllib.parse.unquote(path[len('/api/file/'):]); target=safe_file(LOCAL/rel)
+            if not target: return self.send_error(404)
+            self.send_response(200); self.send_header('Content-Type',mimetypes.guess_type(target.name)[0] or 'application/octet-stream'); self.send_header('Cache-Control','no-store'); self.send_header('Access-Control-Allow-Origin','*'); self.end_headers(); self.wfile.write(target.read_bytes()); return
         if path=='/api/status':
             p=ROOT/'weights/vggt-1b-model.pt'; return self.reply({'weight_bytes':p.stat().st_size if p.exists() else 0,'geometry':'not_run'})
         target=(ROOT/('index.html' if path=='/' else path.lstrip('/'))).resolve()
@@ -57,4 +86,4 @@ class Handler(BaseHTTPRequestHandler):
             except Exception as e: return self.reply({'error':str(e)},400)
         return self.send_error(404)
 if __name__=='__main__':
-    print('OrbitSplat ready',flush=True); ThreadingHTTPServer(('127.0.0.1',int(os.environ.get('PORT','8765'))),Handler).serve_forever()
+    print(f'OrbitSplat ready · {ROOT} · banana assets: {EXP}',flush=True); ThreadingHTTPServer(('127.0.0.1',int(os.environ.get('PORT','8766'))),Handler).serve_forever()
