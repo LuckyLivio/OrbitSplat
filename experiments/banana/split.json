@@ -1,0 +1,73 @@
+{
+  "scene_count": 1,
+  "source": "OpenSplat official banana example",
+  "source_url": "https://github.com/pierotofy/OpenSplat",
+  "download_url": "https://drive.google.com/uc?export=download&id=1mUUZFDo2swd6CE5vwPPkjN63Hyf4XyEv",
+  "transforms_sha256": "74ba1868bbb030996d0cd3082d1d46832bbc1309350415729c5ee56d454fa326",
+  "seed": 2026,
+  "splits": {
+    "train": [
+      {
+        "file_path": "images/frame_00001.JPG",
+        "sha256": "50a3b3ad57588dd146b1e886b14d20f238831f7e808816c4ef144e1316afa790"
+      },
+      {
+        "file_path": "images/frame_00002.JPG",
+        "sha256": "0ccbf0ed0239f45e852e8fd049274d1f936d0fa34db6f00ad9b9b547b9e0f524"
+      },
+      {
+        "file_path": "images/frame_00003.JPG",
+        "sha256": "bcc78f848444722253a4e21846d91499bb9d37954af9926df0e081f7311adbf8"
+      },
+      {
+        "file_path": "images/frame_00005.JPG",
+        "sha256": "729f1086ca9be13219848aa1c6427a1d3748196be701aeff85779e9883b8a2a0"
+      },
+      {
+        "file_path": "images/frame_00006.JPG",
+        "sha256": "6ce9360c44e77f8376e0ddd858f00d9294d216b340e3378294a447d543c0837d"
+      },
+      {
+        "file_path": "images/frame_00009.JPG",
+        "sha256": "dab0ab369d1ca2f9b7177e858e6aa25fc8defe0e9a2254d7c1a15c13860736ba"
+      },
+      {
+        "file_path": "images/frame_00010.JPG",
+        "sha256": "90eed2e6ee0f934ee84fb5294977f3e79d0771b7bd8cfe14d126bcb335a1c1cd"
+      },
+      {
+        "file_path": "images/frame_00011.JPG",
+        "sha256": "d406a78b208594ebf40372cbbf6bd589929ff6053bf4c6cb69389ec13487bcbb"
+      },
+      {
+        "file_path": "images/frame_00014.JPG",
+        "sha256": "65780fb83efa6c8b3ffa67994136985d388d9f2b7ef5fba80eb4889c83bcb53e"
+      },
+      {
+        "file_path": "images/frame_00016.JPG",
+        "sha256": "6b0a9e8ef9183be483922f29ce35e4926b72bf5d81feee76cb7799a7f2b2fe83"
+      }
+    ],
+    "val": [
+      {
+        "file_path": "images/frame_00004.JPG",
+        "sha256": "125872379f8898bcfcb569098cbacb97a0ee7fa417bc2b23d465c893c8852ceb"
+      },
+      {
+        "file_path": "images/frame_00013.JPG",
+        "sha256": "17b154246c1d54f257f4b82095fc73a94102df155adf594b170a9a59a7f5a86f"
+      }
+    ],
+    "test": [
+      {
+        "file_path": "images/frame_00008.JPG",
+        "sha256": "8303ad16712e1b370332f2f4e2eb7918f8f63fcd1480a7bda9dde562c5963dd7"
+      },
+      {
+        "file_path": "images/frame_00015.JPG",
+        "sha256": "15fb5dc291b2f7f86ab2a69897802b85209f6f03c78889781f7df36a45558d0e"
+      }
+    ]
+  },
+  "protocol": "Fixed reference-pose novel-view evaluation. Reference poses may be jointly estimated from all views; not an unseen-image pose-estimation benchmark. Public reconstruction.ply is excluded from initialization because observation provenance is unavailable. Initialize geometry and color from training images only. Select configuration using validation only; evaluate selected model on test once."
+}

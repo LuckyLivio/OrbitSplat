@@ -15,6 +15,7 @@ checkpoints/
 data/videos/**
 !data/videos/.gitignore
 data/raw/**
+data/public-sfm/**
 data/cache/**
 data/derived/**
 outputs/**
@@ -28,3 +29,6 @@ artifacts/**
 *.splatting
 .upstream/
 .upstream-src/
+.claude/worktrees/
+.claude/settings.local.json
+node_modules/

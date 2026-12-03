@@ -1,39 +1,102 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f7f7f2">
   <title>OrbitSplat · 本地重建工作台</title>
+  <link rel="icon" href="data:,">
   <link rel="stylesheet" href="/static/style.css">
+  <script type="importmap">{"imports":{"three":"/static/vendor/three.module.js"}}</script>
+  <script type="module" src="/static/app.js"></script>
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="/">Orbit<span>Splat</span></a><span class="local"><i></i> 仅本机处理</span><span class="spacer"></span><span class="build">Mac · Apple Silicon</span></header>
-  <main>
-    <section class="hero"><div><div class="eyebrow">LOCAL RECONSTRUCTION LAB</div><h1>把一段视频，变成可探索的空间。</h1><p>导入视频查看关键帧；或打开项目内置的公开厨房样例。</p></div><div class="hero-mark">OS<span>·</span></div></section>
-    <div class="columns">
-      <aside class="sidebar">
-        <div class="panel-head"><span>项目</span><span class="muted">01 / LOCAL</span></div>
-        <button class="project active" id="kitchenProject"><span class="project-icon">▦</span><span><b>Kitchen · 官方样例</b><small>VGGT 示例图像 · 12 帧</small></span><span class="dot green"></span></button>
-        <label class="project import"><span class="project-icon">＋</span><span><b>导入视频</b><small>MOV / MP4 · 本地解码</small></span><input id="videoInput" type="file" accept="video/mp4,video/quicktime,.mov,.mp4"></label>
-        <div class="panel-head stages"><span>重建流程</span><span class="muted">实时状态</span></div>
-        <div class="stage"><span class="stage-num done">✓</span><span><b>素材与抽帧</b><small id="frameStatus">Kitchen 样例已就绪</small></span><em class="tag success">可查看</em></div>
-        <div class="stage"><span class="stage-num">02</span><span><b>VGGT 几何估计</b><small id="vggtStatus">等待完整官方权重</small></span><em class="tag waiting">等待中</em></div>
-        <div class="stage"><span class="stage-num">03</span><span><b>Gaussian 训练</b><small>OpenSplat · MPS 构建未就绪</small></span><em class="tag waiting">未开始</em></div>
-        <div class="local-note"><span>◈</span><div><b>你的素材留在本机</b><small>视频仅在本地处理，不会上传。</small></div></div>
-      </aside>
-      <section class="workspace">
-        <div class="toolbar"><div><span class="crumb">工作区</span><span class="slash">/</span><b id="sceneTitle">Kitchen</b></div><div class="actions"><button class="subtle" id="resetView">重置视图</button><button class="primary" id="chooseVideo">＋ 导入视频</button></div></div>
-        <div class="viewer" id="viewer">
-          <div class="view-label"><span class="live-dot"></span><span id="viewMode">样例图像 · 3D 重建等待中</span></div>
-          <img id="largeImage" alt="当前帧预览">
-          <div class="empty-view" id="emptyView"><div class="cube">◇</div><b>选择一帧开始查看</b><span>点击下方任意缩略图</span></div>
-          <div class="view-hint" id="viewHint">公开来源 · Meta VGGT Kitchen 示例帧</div>
-        </div>
-        <div class="film-head"><div><b>帧序列</b><span class="muted" id="frameCount">12 帧 · 官方公开样例</span></div><span class="muted">点击缩略图查看原图</span></div>
-        <div class="filmstrip" id="filmstrip"></div>
-        <div class="bottom"><div><span class="muted">来源</span><b id="sourceLabel">Meta VGGT · examples/kitchen/images</b></div><div><span class="muted">重建输出</span><b id="outputLabel">尚无真实几何产物</b></div></div>
-      </section>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#/" aria-label="OrbitSplat 首页"><span class="orbit-mark" aria-hidden="true"></span>OrbitSplat</a>
+      <nav aria-label="主导航">
+        <a id="navStudio" href="#/">重建工作台</a>
+        <a id="navCompare" href="#compare">初始化对比</a>
+      </nav>
+      <span class="local"><i aria-hidden="true"></i>本机运行</span>
     </div>
-    <div class="toast" id="toast" role="status"></div>
+  </header>
+  <main>
+    <div id="notice" class="notice" role="alert" hidden></div>
+    <section id="home" hidden>
+      <div class="page-heading">
+        <div><h1>重建工作台</h1><p>导入围绕物体拍摄的视频，在本机生成可旋转查看的三维模型。</p></div>
+      </div>
+      <div class="drop-well" id="dropZone">
+        <div class="drop-inner">
+          <span class="file-icon" aria-hidden="true"><i></i></span>
+          <h2 id="dropTitle">拖入视频</h2>
+          <p id="dropHint" aria-live="polite">支持 iPhone MOV 和 MP4</p>
+          <button id="chooseVideo" class="primary" type="button">选择视频<span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+      <div class="section-heading"><h2>最近场景</h2><span class="caption" id="recentCount"></span></div>
+      <div id="recentScenes" class="recent-grid" aria-live="polite"></div>
+    </section>
+
+    <section id="scene" hidden>
+      <a id="sceneBack" class="back" href="#/">← 返回工作台</a>
+      <div class="page-heading scene-heading">
+        <div><h1 id="sceneTitle"></h1><p id="sceneSubtitle"></p></div>
+        <button class="secondary" id="newScene" type="button">导入新视频</button>
+      </div>
+      <div class="prep-card" id="prepCard" hidden>
+        <div class="source-preview" id="sourcePreview"><img id="sourceImage" alt="已导入视频的缩略图" hidden></div>
+        <div class="prep-content">
+          <span class="caption" id="taskStatus"></span>
+          <h2 id="taskTitle">视频已就绪</h2>
+          <p id="taskMessage" aria-live="polite"></p>
+          <button class="primary" id="startReconstruction" type="button">开始重建<span aria-hidden="true">→</span></button>
+          <div id="progressPanel" hidden>
+            <div id="stages" class="stages"></div>
+            <div class="progress-heading"><span id="progressLabel"></span><strong id="progressValue"></strong></div>
+            <progress id="progressBar" max="100"></progress>
+          </div>
+        </div>
+      </div>
+      <div id="viewerPanel" hidden>
+        <div class="viewer-stage" id="viewerStage">
+          <div id="viewerHost" class="viewer-host"></div>
+          <p id="viewerMessage" role="status"></p>
+        </div>
+        <div class="viewer-tools"><span>拖动旋转 <i>·</i> 滚动缩放</span><button class="secondary" type="button" id="resetView">↺&nbsp; 复位视角</button></div>
+      </div>
+      <details id="details" class="details" hidden>
+        <summary>重建详情</summary><dl id="sceneDetails"></dl>
+      </details>
+    </section>
+
+    <section id="compare" hidden>
+      <div class="page-heading">
+        <div><h1>初始化对比</h1><p>在 Banana 的同一留出视角，比较两种高斯初始化策略。</p></div>
+      </div>
+      <div class="compare-shell">
+        <div class="compare-toolbar">
+          <div class="frame-heading"><span class="caption">测试视角</span><h2 id="compareTitle">frame_00008</h2></div>
+          <div class="frame-switch" role="group" aria-label="选择测试帧">
+            <a href="#compare" data-frame="frame_00008" aria-label="frame_00008">帧 08</a>
+            <a href="#compare/15" data-frame="frame_00015" aria-label="frame_00015">帧 15</a>
+          </div>
+        </div>
+        <div class="image-grid" id="imageGrid"></div>
+      </div>
+      <section class="experiment-summary" id="experimentSummary" hidden>
+        <div class="protocol"><h2>实验协议</h2><b>VGGT + OpenSplat</b><p id="protocolSettings"></p></div>
+        <div class="aggregate"><span class="caption">测试集平均增益 · B − A</span>
+          <div class="aggregate-values"><div><span>PSNR</span><strong id="psnrDelta"></strong></div><div><span>SSIM</span><strong id="ssimDelta"></strong></div></div>
+        </div>
+      </section>
+    </section>
+    <input id="videoInput" type="file" accept=".mov,.mp4,video/mp4,video/quicktime" hidden>
   </main>
-  <script src="/static/app.js"></script>
-</body></html>
+  <dialog id="lightbox">
+    <form method="dialog"><button class="secondary" autofocus>关闭</button></form>
+    <img id="lightboxImage" alt=""><p id="lightboxCaption"></p>
+  </dialog>
+</body>
+</html>
